@@ -1,17 +1,17 @@
 # Car config. All sizes and speeds in the code are derived from this file.
 # Field names follow Autoware's vehicle_info.param.yaml, but in millimetres.
 #
-# Working option A, 1:20, overall 213 x 101 mm (see "Numbers" in docs/spec.md).
-# PROVISIONAL: wheelbase, track, overhangs, wheels and max steering angle are not chosen yet
-# (open question 2). They are scaled from a typical 4.26 m car so that the ratio of turning
-# radius to length matches a real car.
-scale: 20
-wheel_base_mm: 135
-wheel_tread_mm: 78
-front_overhang_mm: 45
-rear_overhang_mm: 33
-left_overhang_mm: 11.5
-right_overhang_mm: 11.5
-wheel_radius_mm: 16
-wheel_width_mm: 10
+# Chosen option B, 1:13, overall 328 x 159 mm (see "Numbers" in docs/spec.md).
+# Wheelbase and overhangs are a typical 4.26 m car scaled 1:13. Track and wheels follow the
+# MentorPi A1 (track 133 mm, wheels 67 x 26 mm), which keeps the overall width at 159 mm.
+# 35 deg is the bicycle-model angle; the inner wheel turns further (see CarConfig).
+scale: 13
+wheel_base_mm: 208
+wheel_tread_mm: 133
+front_overhang_mm: 69
+rear_overhang_mm: 51
+left_overhang_mm: 13
+right_overhang_mm: 13
+wheel_radius_mm: 33.5
+wheel_width_mm: 26
 max_steer_angle_deg: 35

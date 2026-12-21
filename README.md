@@ -55,7 +55,7 @@ flowchart TD
 
 ## Scale and standards
 
-The car is about 1:20 or 1:13; the final choice is an open question in the spec. Lengths and
+The car is 1:13, 328 × 159 mm including wheels. Lengths and
 speeds are divided by the scale, time and angles stay the same.
 
 Criteria are based on ISO 20900 and ISO 16787, and the search for dangerous scenarios follows

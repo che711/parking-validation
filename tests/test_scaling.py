@@ -1,4 +1,4 @@
-"""The scaled numbers must reproduce the 1:20 table in docs/spec.md, "Numbers"."""
+"""The scaled numbers must reproduce the 1:13 table in docs/spec.md, "Numbers"."""
 
 import math
 
@@ -17,17 +17,17 @@ def limits(car, rules):
 
 
 def test_bay_size(limits):
-    assert limits.bay_width == pytest.approx(161 * MM)
-    assert limits.bay_depth == pytest.approx(213 * MM)
+    assert limits.bay_width == pytest.approx(251.3 * MM, abs=0.5 * MM)
+    assert limits.bay_depth == pytest.approx(328 * MM)
 
 
 def test_speeds(limits):
-    assert limits.forward_speed_max == pytest.approx(0.14, abs=0.005)
-    assert limits.reverse_speed_min == pytest.approx(0.10, abs=0.005)
-    assert limits.reverse_speed_max == pytest.approx(0.17, abs=0.005)
+    assert limits.forward_speed_max == pytest.approx(0.21, abs=0.005)
+    assert limits.reverse_speed_min == pytest.approx(0.15, abs=0.005)
+    assert limits.reverse_speed_max == pytest.approx(0.26, abs=0.005)
 
 
-@pytest.mark.parametrize(("angle_deg", "expected_mm"), [(90, 161), (75, 167), (60, 186), (45, 228)])
+@pytest.mark.parametrize(("angle_deg", "expected_mm"), [(90, 251), (75, 260), (60, 290), (45, 355)])
 def test_bay_length_along_aisle(limits, angle_deg, expected_mm):
     assert limits.bay_length_along_aisle(math.radians(angle_deg)) == pytest.approx(
         expected_mm * MM, abs=0.5 * MM
