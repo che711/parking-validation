@@ -33,6 +33,7 @@ The project should also answer a personal question: does the skill of a test sys
 | Criteria | Based on ISO 20900 and ISO 16787, at the scale of the car. ISO 20900 is the main one: there the system controls both steering and speed, as it does here. In ISO 16787 the system only steers; bay sizes and speeds are taken from it. Dangerous scenarios are searched for following the idea of ISO 21448 (SOTIF) |
 | Neighbouring cars | Autoware receives them as ready-made objects from the scenario. Detection of neighbouring cars is not tested |
 | Car camera | USB. The main route is rendered frames through v4l2loopback; the real camera is cross-checked on a tablet and on the floor |
+| Test stack | Python 3.12, pytest, hypothesis, shapely for outlines and contact, matplotlib for the top view, pydantic for the YAML schemas, ruff. CI on GitHub Actions runs `make test` |
 
 ## How it works
 
@@ -207,7 +208,7 @@ The size and resolution of the occupancy map and the trajectory following settin
    | Frame on the A1 mini bed | in two parts | in two parts |
 
    Recommendation: B. It is easier to fit two coaxial motors and the knuckle sensors into the car, the same backlash costs less accuracy, and the motors can hold a steady speed more easily.
-2. **Wheelbase, track and maximum steering angle.** Chosen right after the size. The ratio of turning radius to length must match a real car, otherwise the car will not be able to get into the scaled bay.
+2. **Wheelbase, track and maximum steering angle.** Chosen right after the size. The ratio of turning radius to length must match a real car, otherwise the car will not be able to get into the scaled bay. Until then `config/car.yaml` holds provisional values scaled from a typical 4.26 m car (wheelbase 135 mm, track 78 mm, 35°).
 3. **Final position tolerances.** The open part of the ISO standards does not give them. In stage 1 we set our own values and mark them as such. The full texts of the standards cost CHF 159 each; buying them is optional.
 
 ## Ideas for later

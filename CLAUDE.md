@@ -37,5 +37,8 @@ Read "Current step" and the section of that stage before starting work.
 
 ## Commands
 
-No code yet. Add the commands here as they appear.
+- `make test`: lint and all tests, no hardware. CI runs the same target.
+- `make clean`: remove the virtual environment and run outputs.
+
+Add new commands here as they appear.
 Reserved names: `make hil` for the stand, `make floor` for the floor.
