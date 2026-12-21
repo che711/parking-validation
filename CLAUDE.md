@@ -1,31 +1,41 @@
-# parking-validation — context
+# parking-validation
 
-Portfolio project. Goal: show ADAS-style test engineering (requirements → scenarios →
-metrics → reports, SIL → HIL), not a clever parking algorithm.
+A test system that checks how Autoware parks a self-built model car in a diagonal bay.
+Portfolio project: the value is in the tests, not in the parking algorithm.
 
-## Decisions
-- Autopilot: ArduPilot Rover (still learning it, may change). Talk to it only over MAVLink
-  (pymavlink), keep our code MIT; ArduPilot itself is GPLv3.
-- Start in SITL; no car yet. Hardware later: 1:10 RC car + flight controller + Raspberry Pi
-  + overhead camera with ArUco as the judge.
-- Test bench and parking algorithm (system under test) are separate; tests must work for any
-  implementation and on any backend (SITL / real car).
-- Judge is independent of the vehicle: SITL true pose, later the overhead camera.
-- Requirements from ISO 20900 / ISO 16787, scaled, with IDs traced to tests.
-- Ideas to reuse from ../fixture-mcp-esp32: strict tool contract, safety limits on the
-  executing side (e-stop, timeouts, speed limits, stop on link loss), JSONL run journal,
-  same tests on sim and hardware, fault injection. Later: ESP32 there becomes a
-  fault-injection box in the sensor line.
+## Read first
 
-## Known pitfalls
-- ArduPilot has no parking mode: parking = companion script sending Guided commands
-  (reverse supported) or a Lua script.
-- Basic Rover SITL likely does not simulate obstacles for rangefinders; start with
-  parking on a known map, add perception (Gazebo) later.
-- Indoors there is no GPS: position must come from outside, which must not be the same
-  source as the judge.
+`docs/spec.md` holds all decisions, the plan, the numbers and the current step.
+Read "Current step" and the section of that stage before starting work.
 
-## Next step
-Stage 1: run Rover SITL, connect with MAVProxy/QGroundControl, pymavlink script that
-switches to Guided and drives forward/backward.
+- Decisions and the plan live only in `docs/spec.md`. Do not create other planning documents.
+- When a decision changes, update `docs/spec.md` in the same commit as the code.
+- Work only on the current stage. Stages run one after another.
+- Do not settle "Open questions" yourself. Ask.
 
+## Rules
+
+- Autoware is the system under test. Change its parameters, never its code.
+- The same scenarios run in the simulator, on the stand and on the floor. Only the bottom
+  layer changes: the digital twin or the real car. No `if stand` in scenarios or in the judge.
+- The judge works only from the trace and the scenario. It does not import Autoware or ROS 2.
+- On the floor, the overhead camera is the independent measurement. Never feed it to Autoware.
+- The firmware control logic is a plain C library with no ESP-IDF calls. The ESP32 and the
+  twin use the same code.
+- Sizes, speeds and scale come from the car config. Never type them into the code.
+- Units in code: metres, seconds, radians. Put the unit in the name where it can be
+  confused: `width_mm`, `angle_deg`.
+- Every run writes `junit.xml` and `metrics.jsonl`. The fields are listed in "General rules"
+  of the spec.
+- Everything must run with one command and no hardware. CI uses this mode on every commit.
+- On loss of connection the car stops. The stop is done by the firmware, not by the Pi.
+
+## Text
+
+- Code, comments and documents are in English.
+- Write "based on ISO", never "compliant with ISO". Do not copy text or tables from the standards.
+
+## Commands
+
+No code yet. Add the commands here as they appear.
+Reserved names: `make hil` for the stand, `make floor` for the floor.

@@ -1,47 +1,81 @@
 # parking-validation
 
-Scenario-based validation of autonomous parking: ArduPilot Rover in simulation (SIL),
-then a 1:10 RC car (HIL).
+Can you trust a parking test that never touches the floor?
 
-The focus is the test side, not the parking algorithm: requirements, scenarios, an independent
-judge of the result, metrics, and reports. The parking algorithm is the system under test and is
-kept separate, so the same tests can check any implementation.
+This project tests how [Autoware](https://autoware.org), an open-source autopilot, parks a
+self-built model car in a diagonal bay. The same scenarios run in three places:
 
-## Approach
+1. **Simulator:** a digital twin of the car.
+2. **Stand:** the real car with its wheels in the air. Autoware sees the car driving, but it
+   stays in place.
+3. **Floor:** the real car on real markings, measured by an overhead camera.
 
-```mermaid
-flowchart LR
-    S[Scenarios<br/>YAML] --> T
-    T["Test bench (pytest)<br/>scenario setup, safety limits,<br/>journal, metrics"] -->|MAVLink| A
-    P[Parking algorithm<br/>system under test] -->|Guided commands| A
-    A["ArduPilot Rover<br/>SITL or 1:10 car"] --> G
-    G["Ground truth<br/>SITL true pose / overhead camera"] --> T
-    T --> R[(Allure report<br/>run journal)]
-```
+Comparing the three shows how far the cheap runs can be trusted.
 
-- **Requirements** are derived from ISO 20900 (partially automated parking systems) and
-  ISO 16787 (assisted parking systems), scaled to the model car. Each has an ID and is traced to tests.
-- **Scenarios** describe the parking slot, obstacles and start pose: parallel and perpendicular parking.
-- **Judge**: the result is measured independently of the vehicle, from the simulator's true pose
-  and later from an overhead camera with an ArUco marker.
-- **Metrics**: position and heading error in the slot, minimum clearance to obstacles,
-  number of manoeuvres, time, contact.
-- **Same tests in SIL and HIL**: the backend changes, the tests do not.
+The focus is the test system: scenarios, a judge, metrics and fault injection. The parking
+itself is done by Autoware, which is the system under test.
 
 ## Status
 
-Stage 1: getting started with ArduPilot Rover SITL.
+**Stage 1 of 9: the judge and the scenarios.** There is no code to run yet. The design is in
+[docs/spec.md](docs/spec.md).
+
+## How it works
+
+```mermaid
+flowchart TD
+    S["Scenario (YAML)<br/>bay, neighbouring cars, start, tolerances"] --> B["Map, start pose, goal,<br/>neighbouring cars"]
+    B --> A["Autoware on a Raspberry Pi 5<br/>system under test"]
+    A -->|speed and steering commands| V[Vehicle interface]
+    V --> T["Digital twin<br/>simulator"]
+    V --> C["Real car, ESP32-S3<br/>stand or floor"]
+    T --> O["Odometry<br/>wheel speed and steering angle"]
+    C --> O
+    O -->|position| A
+    O -->|trace| J[Judge]
+    K["Overhead camera<br/>floor only"] -->|independent measurement| J
+    S --> J
+    J --> R["Verdict, metrics, top-view picture"]
+```
+
+- **Scenarios** cover bays at 45°, 60° and 75° with 90° as the reference, narrow and wide bays,
+  neighbouring cars parked straight or askew, and different start points.
+- **The judge** checks the final position and angle, clearance and contact over the whole
+  manoeuvre, speed, number of direction changes, time and steering smoothness.
+- **The twin and the real car share the same control code**, a plain C library that is also
+  built into the ESP32 firmware.
+- **Deliberate faults** check the tests themselves and the car: wrong wheelbase, flipped steering
+  sign, delayed commands, lost connection, a disconnected encoder.
+
+## Scale and standards
+
+The car is about 1:20 or 1:13; the final choice is an open question in the spec. Lengths and
+speeds are divided by the scale, time and angles stay the same.
+
+Criteria are based on ISO 20900 and ISO 16787, and the search for dangerous scenarios follows
+the idea of ISO 21448 (SOTIF). These standards do not define diagonal bays, so the bays here
+are built from the perpendicular one. The project does not claim compliance with ISO.
+
+## Limitations
+
+- Neighbouring cars are given to Autoware as ready-made objects. Detecting them is not tested.
+- On the stand the wheels carry no load. Weight, slip and inertia show up only on the floor.
+- The results describe a small model car, not a full-size vehicle.
 
 ## Roadmap
 
-1. ArduPilot Rover SITL, driving the rover over MAVLink in Guided mode
-2. Requirements and scenarios from ISO 20900 / ISO 16787
-3. Test bench on SITL: judge, metrics, journal, Allure report, CI
-4. Reference parking algorithm (system under test)
-5. Robustness: sensor noise, latency, position drift, parameter sweeps
-6. 1:10 RC car with ArduPilot and an overhead camera judge (HIL)
-7. ESP32 fault-injection box in the sensor line
+| Stage | Result |
+| --- | --- |
+| 1. Judge and scenarios | Decides from the car's trace whether the parking succeeded |
+| 2. Autoware trial on the Pi 5 | The parking part runs on the Pi, planning time is measured |
+| 3. Car logic and twin | Firmware library with tests and a model of the car |
+| 4. Autoware parks the twin | Nightly run of all scenarios in the simulator |
+| 5. Car | Built and drives on commands from the Pi |
+| 6. Car datasheet | Steering, motors, delays and backlash are measured |
+| 7. Stand and floor | Comparison of simulator, stand and floor |
+| 8. Bay detection by camera | The camera finds the bay and gives Autoware the goal |
+| 9. Search for dangerous scenarios | A map of the conditions under which parking becomes dangerous |
 
 ## License
 
-MIT
+[MIT](LICENSE)
