@@ -204,7 +204,27 @@ The size and resolution of the occupancy map and the trajectory following settin
 
 **To buy for stage 2:** Raspberry Pi 5 16 GB, cooling, memory card or SSD, power supply for the Pi.
 
-**To buy for stage 5** (size chosen: 1:13): two gear motors with encoders, a steering servo with metal gears, ready-made wheels with rubber tyres, bearings or bushings for the knuckles, TB6612FNG, two AS5600 with magnets, tie rods with M3 ball joints, a 5 V 5 A step-down module, an emergency stop button that cuts motor power.
+**To buy for stage 5** (for the geometry in "Car geometry"). Requirements, not shop links; check each listing against them.
+
+| Part | Qty | Requirement |
+| --- | --- | --- |
+| Gear motor 310 with AB encoder | 2 + 1 spare | 100–150 rpm at the output at 6–7.4 V, at least 1000 counts per output turn after ×4 decoding, length with encoder 50 mm or less, stall current within the TB6612FNG peak of 3.2 A |
+| Wheels with rubber tyres | 4 + 1 | Ø65–67 mm, about 26 mm wide, 12 mm hex hub |
+| 12 mm hex couplers | 2 | for the motor shaft (diameter from the motor listing) |
+| Front wheel bearings | 4 + 2 | 684ZZ (4 × 9 × 4) on an M4 stub axle |
+| Kingpin bearings | 4 + 2 | flanged F683ZZ (3 × 7 × 3) |
+| Kingpins | 2 + 2 | 3 mm ground steel dowel pin, about 30 mm long, not a screw |
+| Ball joints | 6 + 2 | M3, metal ball, no plastic cup |
+| Tie rods | 2 + 1 | M3 turnbuckle about 40–50 mm, left and right thread |
+| Steering servo | 1 | digital, metal gears, at least 5 kg·cm, deadband 3 µs or less, travel at least ±45° at the horn. Candidate: LD-1501MG, as on the MentorPi; it runs from 2S directly |
+| Metal servo horn | 1 | matching the servo spline |
+| AS5600 boards with diametric magnets | 2 + 1 | magnet 6 × 2.5 mm. The address 0x36 is fixed: the two sensors go on the two I2C buses of the ESP32-S3, or use AS5600L |
+| TB6612FNG | 1 + 1 | |
+| Step-down 5 V 5 A | 1 | for the Pi 5 |
+| 2S LiPo 2200 mAh, charger | 1 | as on the MentorPi; XT60, fuse 5 A |
+| Emergency stop | 1 | cuts motor power, not the logic |
+| Fasteners | | M2.5 and M3 screws, M3 heat-set inserts, nyloc nuts, M3 shims 0.1–0.5 mm for bearing play |
+
 
 **To buy for stages 7 and 8:** battery and charger, a wide-angle USB camera for the car, tape and boxes. Overhead camera and tablet: check whether the ones already available are suitable.
 
