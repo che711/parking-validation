@@ -8,7 +8,7 @@ This is the project's only document. Decisions, the plan and the current step ar
 
 **Stage 1. Parking judge and scenarios.** No hardware needed.
 
-To be decided before stage 3 starts: the size and scale of the car (see "Open questions").
+**In parallel, started early: car mechanics from stage 5**, beginning with the steering knuckle and linkage. Reason: backlash in printed parts is the main mechanical risk, and parts take weeks to arrive. Size, scale and steering geometry are chosen (see "Car geometry").
 
 ## Goal
 
@@ -25,7 +25,7 @@ The project should also answer a personal question: does the skill of a test sys
 | System under test | The Autoware parking scenario: `costmap_generator` builds the occupancy map, `freespace_planner` searches for a path, then trajectory following takes over |
 | Where Autoware runs | Entirely on a Raspberry Pi 5 on board the car, parking part only |
 | Versions | ROS 2 Jazzy, Ubuntu 24.04, Docker image `ghcr.io/autowarefoundation/autoware:universe-jazzy-2.0.0` |
-| Car | Self-built: printed on an A1 mini, ESP32-S3, TB6612FNG, two rear gear motors with encoders, a steering servo, one AS5600 in each steering knuckle |
+| Car | Self-built, 1:13, 328 × 159 mm including wheels. Layout taken from the MentorPi A1: a narrow frame with the wheels outside it and short coaxial rear motors; the wheelbase is stretched to 1:13 proportions and the front axle is our own, with Ackermann geometry (the MentorPi's front wheels stay parallel). Printed on an A1 mini, ESP32-S3, TB6612FNG, two rear gear motors with encoders, a steering servo, one AS5600 in each steering knuckle |
 | Simulator | A digital twin of the car. The firmware control logic is a separate C library, the same one in the ESP32 and in the twin |
 | Stand | The car sits on a stand with its wheels in the air. Its position is calculated from wheel speed and steering angle, so Autoware sees the car driving |
 | Parking view | During a run on the stand, a screen shows a top view: the markings and neighbouring cars move around the car, so it is clear whether it is getting into the bay. This is for demonstration and video, and does not affect the judge's verdict |
@@ -104,6 +104,7 @@ Stage 2 comes early because everything else depends on it. If the Pi cannot calc
 ### Stage 5. Car
 
 - Start with the steering linkage: backlash in printed parts is the main mechanical risk. The knuckle pivots run in bearings or metal bushings, the tie rods are metal. The different angles of the inner and outer wheels (Ackermann geometry) are built into the shape of the knuckles and the length of the tie rods.
+- The knuckle and servo reach 42° on the inner wheel and 30° on the outer one: that is 35° in the bicycle model with this track and wheelbase. `CarConfig.ackermann_wheel_angles` gives the numbers.
 - The AS5600 magnet sits exactly on the knuckle's axis of rotation, otherwise the angle reading will be wrong.
 - Then the frame, the rear drive, the firmware around the library from stage 3, and the link to the Pi.
 
@@ -144,32 +145,47 @@ Stage 2 comes early because everything else depends on it. If the Pi cannot calc
 
 **Done when** there is a map of dangerous conditions confirmed on the stand, and a comparison of two Autoware configurations.
 
+## Car geometry
+
+| Quantity | Value | Where it comes from |
+| --- | --- | --- |
+| Overall size | 328 × 159 mm | a 4.26 × 2.07 m car at 1:13 |
+| Wheelbase | 208 mm | 2.7 m at 1:13 |
+| Track | 133 mm | MentorPi A1 |
+| Wheels | Ø67 × 26 mm | MentorPi A1 |
+| Overhangs | front 69, rear 51 mm | the rest of the 328 mm length |
+| Maximum steering angle | 35° in the bicycle model, 42° inner and 30° outer wheel | minimum turning radius to length 0.91, as for a real car |
+
+The wheels are larger than true scale (0.87 m instead of about 0.64 m at 1:13). Autoware does not see the wheel size; it gives more ground clearance and motor speed headroom. At 0.12 m/s a Ø67 mm wheel turns at 34 rpm, at 0.26 m/s at 74 rpm.
+
+The MentorPi A1 is used as a reference: wheelbase 145 mm, track 133 mm, wheels Ø67 mm, steering limited to 29°, front wheels parallel, 310 gear motors with AB encoders, LD-1501MG servo, 2S 2200 mAh LiPo, 1.2 kg. Numbers from Hiwonder's `ackermann.py` and product page. With 29° its turning radius is 1.23 car lengths, so we do not take its steering angle.
+
 ## Numbers
 
-Working option: overall size including wheels 213 × 101 mm, scale 1:20. If the scale changes, all numbers are recalculated.
+Chosen option: overall size including wheels 328 × 159 mm, scale 1:13. If the scale changes, all numbers are recalculated.
 
 Lengths and speeds are divided by the scale; time and angles do not change. This way, the distance the car covers during a delay is at the same scale as for a real car.
 
-| Quantity | ISO 16787 rule | 1:20 car |
+| Quantity | ISO 16787 rule | 1:13 car |
 | --- | --- | --- |
-| Bay width | car width + 1.2 m | 161 mm |
-| Bay depth | car length | 213 mm |
-| Forward speed | up to 10 km/h | up to 0.14 m/s |
-| Reverse speed | 7–12 km/h | 0.10–0.17 m/s |
+| Bay width | car width + 1.2 m | 251 mm |
+| Bay depth | car length | 328 mm |
+| Forward speed | up to 10 km/h | up to 0.21 m/s |
+| Reverse speed | 7–12 km/h | 0.15–0.26 m/s |
 
-These standards have no diagonal bays. We build them from the perpendicular one: same width and depth, with the bay turned relative to the aisle. Along the aisle it takes up 167 mm at 75°, 186 mm at 60° and 228 mm at 45°. We write "based on ISO", not "compliant with ISO". The texts of the standards are not published in the repository.
+These standards have no diagonal bays. We build them from the perpendicular one: same width and depth, with the bay turned relative to the aisle. Along the aisle it takes up 260 mm at 75°, 290 mm at 60° and 355 mm at 45°. We write "based on ISO", not "compliant with ISO". The texts of the standards are not published in the repository.
 
 `freespace_planner` settings:
 
-| Parameter | Default | 1:20 car |
+| Parameter | Default | 1:13 car |
 | --- | --- | --- |
-| `vehicle_shape_margin_m` | 1.0 m | 0.05 m |
-| `th_arrived_distance_m` | 1.0 m | 0.05 m |
-| `th_course_out_distance_m` | 1.0 m | 0.05 m |
-| `lateral_goal_range` | 0.5 m | 0.025 m |
-| `longitudinal_goal_range` | 2.0 m | 0.10 m |
-| `astar.near_goal_distance` | 4.0 m | 0.20 m |
-| `astar.expansion_distance` | 0.5 m | 0.025 m |
+| `vehicle_shape_margin_m` | 1.0 m | 0.077 m |
+| `th_arrived_distance_m` | 1.0 m | 0.077 m |
+| `th_course_out_distance_m` | 1.0 m | 0.077 m |
+| `lateral_goal_range` | 0.5 m | 0.038 m |
+| `longitudinal_goal_range` | 2.0 m | 0.154 m |
+| `astar.near_goal_distance` | 4.0 m | 0.31 m |
+| `astar.expansion_distance` | 0.5 m | 0.038 m |
 | `angle_goal_range` | 6° | 6° |
 | `waypoints_velocity` | 5.0 m/s | 0.12 m/s, within ISO limits |
 
@@ -188,28 +204,35 @@ The size and resolution of the occupancy map and the trajectory following settin
 
 **To buy for stage 2:** Raspberry Pi 5 16 GB, cooling, memory card or SSD, power supply for the Pi.
 
-**To buy for stage 5** (after the size is chosen): two gear motors with encoders, a steering servo with metal gears, ready-made wheels with rubber tyres, bearings or bushings for the knuckles, TB6612FNG, two AS5600 with magnets, tie rods with M3 ball joints, a 5 V 5 A step-down module, an emergency stop button that cuts motor power.
+**To buy for stage 5** (for the geometry in "Car geometry"). Requirements, not shop links; check each listing against them.
+
+| Part | Qty | Requirement |
+| --- | --- | --- |
+| Gear motor 310 with AB encoder | 2 + 1 spare | 100–150 rpm at the output at 6–7.4 V, at least 1000 counts per output turn after ×4 decoding, length with encoder 50 mm or less, stall current within the TB6612FNG peak of 3.2 A |
+| Wheels with rubber tyres | 4 + 1 | Ø65–67 mm, about 26 mm wide, 12 mm hex hub |
+| 12 mm hex couplers | 2 | for the motor shaft (diameter from the motor listing) |
+| Front wheel bearings | 4 + 2 | 684ZZ (4 × 9 × 4) on an M4 stub axle |
+| Kingpin bearings | 4 + 2 | flanged F683ZZ (3 × 7 × 3) |
+| Kingpins | 2 + 2 | 3 mm ground steel dowel pin, about 30 mm long, not a screw |
+| Ball joints | 6 + 2 | M3, metal ball, no plastic cup |
+| Tie rods | 2 + 1 | M3 turnbuckle about 40–50 mm, left and right thread |
+| Steering servo | 1 | digital, metal gears, at least 5 kg·cm, deadband 3 µs or less, travel at least ±45° at the horn. Candidate: LD-1501MG, as on the MentorPi; it runs from 2S directly |
+| Metal servo horn | 1 | matching the servo spline |
+| AS5600 boards with diametric magnets | 2 + 1 | magnet 6 × 2.5 mm. The address 0x36 is fixed: the two sensors go on the two I2C buses of the ESP32-S3, or use AS5600L |
+| TB6612FNG | 1 + 1 | |
+| Step-down 5 V 5 A | 1 | for the Pi 5 |
+| 2S LiPo 2200 mAh, charger | 1 | as on the MentorPi; XT60, fuse 5 A |
+| Emergency stop | 1 | cuts motor power, not the logic |
+| Fasteners | | M2.5 and M3 screws, M3 heat-set inserts, nyloc nuts, M3 shims 0.1–0.5 mm for bearing play |
+
 
 **To buy for stages 7 and 8:** battery and charger, a wide-angle USB camera for the car, tape and boxes. Overhead camera and tablet: check whether the ones already available are suitable.
 
-**Stand:** there is a model made for the MentorPi A1. Whether it fits depends on the size of the car.
+**Stand:** there is a model made for the MentorPi A1. It has the right width for the 1:13 car (159 mm) but must be made longer.
 
 ## Open questions
 
-1. **Size and scale of the car.** To be decided before stage 3. The stand is designed for a 213 × 101 mm chassis plate, while the MentorPi's wheels stick out beyond the plate and its overall width is 159 mm. So a car that is 101 mm wide including its wheels will not fit on this stand.
-
-   | | A. 1:20 | B. 1:13 |
-   | --- | --- | --- |
-   | Overall size with wheels | 213 × 101 mm | 328 × 159 mm |
-   | Equivalent real car | 4.26 × 2.02 m | 4.26 × 2.07 m |
-   | Stand | a new, narrow one is needed | same width, needs to be longer |
-   | Room for motors, steering and sensors | very tight | plenty |
-   | Forward speed | up to 0.14 m/s | up to 0.21 m/s |
-   | Frame on the A1 mini bed | in two parts | in two parts |
-
-   Recommendation: B. It is easier to fit two coaxial motors and the knuckle sensors into the car, the same backlash costs less accuracy, and the motors can hold a steady speed more easily.
-2. **Wheelbase, track and maximum steering angle.** Chosen right after the size. The ratio of turning radius to length must match a real car, otherwise the car will not be able to get into the scaled bay. Until then `config/car.yaml` holds provisional values scaled from a typical 4.26 m car (wheelbase 135 mm, track 78 mm, 35°).
-3. **Final position tolerances.** The open part of the ISO standards does not give them. In stage 1 we set our own values and mark them as such. The full texts of the standards cost CHF 159 each; buying them is optional.
+1. **Final position tolerances.** The open part of the ISO standards does not give them. In stage 1 we set our own values and mark them as such. The full texts of the standards cost CHF 159 each; buying them is optional.
 
 ## Ideas for later
 
