@@ -17,8 +17,14 @@ itself is done by Autoware, which is the system under test.
 
 ## Status
 
-**Stage 1 of 9: the judge and the scenarios.** There is no code to run yet. The design is in
+**Stage 1 of 9: the judge and the scenarios.** The design is in
 [docs/spec.md](docs/spec.md).
+
+## Run
+
+```sh
+make test   # lint and all tests, no hardware needed; CI runs the same
+```
 
 ## How it works
 
