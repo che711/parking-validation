@@ -1,4 +1,4 @@
-"""Car config: the single source of sizes for the whole test system.
+"""Vehicle config: the single source of sizes for the whole test system.
 
 The YAML holds millimetres and degrees; properties expose metres and radians.
 """
@@ -17,7 +17,6 @@ MM_PER_M = 1000.0
 class CarConfig(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
-    scale: PositiveFloat = Field(description="Real size divided by model size, e.g. 20 for 1:20")
     wheel_base_mm: PositiveFloat
     wheel_tread_mm: PositiveFloat
     front_overhang_mm: float = Field(ge=0)
@@ -58,20 +57,3 @@ class CarConfig(BaseModel):
     def min_turning_radius(self) -> float:
         """Radius of the rear axle centre at full lock (bicycle model), metres."""
         return self.wheel_base / math.tan(self.max_steer_angle)
-
-    def ackermann_wheel_angles(self, steer_angle: float) -> tuple[float, float]:
-        """Inner and outer front wheel angles for a bicycle-model angle, radians.
-
-        Both wheel normals meet on the rear axle line. The wheel track stands in for the
-        kingpin spacing, which overstates the inner angle slightly: a safe side for sizing
-        the knuckle travel.
-        """
-        if not 0 < steer_angle < math.pi / 2:
-            raise ValueError(f"steer angle must be in (0, pi/2), got {steer_angle}")
-        radius = self.wheel_base / math.tan(steer_angle)
-        half = self.wheel_tread / 2
-        if radius <= half:
-            raise ValueError("turning centre falls between the wheels")
-        inner = math.atan(self.wheel_base / (radius - half))
-        outer = math.atan(self.wheel_base / (radius + half))
-        return inner, outer

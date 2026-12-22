@@ -8,7 +8,7 @@ This is the project's only document. Decisions, the plan and the current step ar
 
 **Stage 1. Parking judge and scenarios.** No hardware needed.
 
-First task: move the vehicle config from the 1:13 car to the stock Autoware vehicle (see "Vehicle"). `config/car.yaml` gets `scale: 1` and the sizes from that table, and the expected values in `tests/` follow the "Numbers" section.
+First task: move the vehicle config from the 1:13 car to the stock Autoware vehicle (see "Vehicle"). `config/car.yaml` gets the sizes from that table, the `scale` field and the scaling code are removed, and the expected values in `tests/` follow the "Vehicle" and "Numbers" sections.
 
 ## Goal
 
@@ -32,13 +32,14 @@ The project should also answer a personal question: does the skill of a test sys
 | Versions | ROS 2 Jazzy, Docker image `ghcr.io/autowarefoundation/autoware:universe-jazzy-2.0.0` |
 | Vehicle | The stock `sample_vehicle` at full size. There is no physical car and no scaling |
 | Simulator | The stock `simple_planning_simulator` from Autoware |
-| Stand | Two boards joined by wires. The first is a real vehicle controller. The second pretends to be the motors, encoders and steering |
+| Stand | Two boards joined by wires. The first is a real vehicle controller. The second pretends to be the motors, encoders and steering. Soldered on a perfboard; the ESP32 boards sit in sockets |
+| Second board | ESP32-S3: enough free pins, has MCPWM and PCNT, and the firmware of both boards is built for one chip |
 | Shared code | The controller logic and the vehicle model are two plain C libraries. The boards and the computer run the same code |
 | What the judge sees | The true position of the vehicle: from the simulator, or from the vehicle model on the second board. Never the position the controller reports about itself |
 | Parking view | A top view drawn from the trace: bay, neighbouring cars, path, clearance. Used in reports and video, does not affect the verdict |
 | Criteria | Based on ISO 20900 and ISO 16787. ISO 20900 is the main one: there the system controls both steering and speed, as it does here. In ISO 16787 the system only steers; bay sizes and speeds are taken from it. Dangerous scenarios are searched for following the idea of ISO 21448 (SOTIF) |
 | Neighbouring cars | Autoware receives them as ready-made objects from the scenario. Detection of neighbouring cars is not tested |
-| Test stack | Python 3.12, pytest, hypothesis, shapely for outlines and contact, matplotlib for the top view, pydantic for the YAML schemas, ruff. CI on GitHub Actions runs `make test` |
+| Test stack | Python 3.12, pytest, hypothesis, shapely for outlines and contact, lanelet2 for reading back the generated maps, matplotlib for the top view, pydantic for the YAML schemas, ruff. CI on GitHub Actions runs `make test` |
 
 **Why there is no self-built car.** It took 12–18 of the 26–39 weeks and nearly all of the money, and the main risk was the backlash of a printed steering linkage, not the tests. Scaling added a risk of its own: the planner's tolerances are set for a full-size vehicle. The geometry and parts list of the 1:13 car stay in the history of this file (commit `5698d0c`).
 
@@ -89,7 +90,7 @@ Stage 2 comes early because everything else depends on it. After stage 3 the pro
 - Output: `junit.xml`, `metrics.jsonl` and a top-view picture.
 - Testing the judge itself: reference traces with a known answer; traces exactly at the tolerance and 1 mm beyond it; rotating and mirroring the whole scene does not change the verdict.
 
-**Done when** the judge scores all reference traces correctly, the tests run in CI, and the maps built from scenarios open in Autoware.
+**Done when** the judge scores all reference traces correctly, the tests run in CI, and the map of every scenario loads in the lanelet2 library with the bay, the lines and the neighbouring cars where the scenario puts them. Opening the maps in Autoware is checked in stage 2.
 
 ### Stage 2. Autoware trial
 
@@ -98,7 +99,7 @@ Stage 2 comes early because everything else depends on it. After stage 3 the pro
 - Measure planning time, CPU load and memory. Autoware recommends 8 cores; the computer has 4, so modules that parking does not need are switched off if the load is too high.
 - Measure the image size and one run in GitHub Actions. This answers open question 2.
 
-**Done when** one diagonal scenario starts with one command and its trace reaches the judge, and the planning time is recorded.
+**Done when** the maps of all stage 1 scenarios open in Autoware, one diagonal scenario starts with one command and its trace reaches the judge, and the planning time is recorded.
 
 ### Stage 3. Autoware parks in the simulator
 
@@ -121,6 +122,7 @@ Stage 2 comes early because everything else depends on it. After stage 3 the pro
 ### Stage 5. Stand of two boards
 
 - Firmware for both boards around the libraries from stage 4, wiring from "Stand", the link to the computer.
+- Before soldering: join the boards with jumper wires, one signal of each kind (motor, steering, encoder, angle sensor, reset). Solder once the firmware of both boards understands them.
 - Checking the stand before using it: the second board outputs a known speed and angle, and the controller must report the same values. One signal of each kind is compared with the oscilloscope.
 - The scenarios from stage 3 with a real controller. The runs are in real time, so the set is smaller: at least 10 scenarios, several repeats each.
 - Failures, switched on by a command from the test:
@@ -133,7 +135,7 @@ Stage 2 comes early because everything else depends on it. After stage 3 the pro
 | A motor drops out for 300 ms | The model ignores the signal of one motor | The vehicle stays on the path or stops |
 | Connection to the computer is lost | The commands stop | Time and distance to a stop |
 | The controller restarts mid-manoeuvre | The second board pulls the reset pin | Motors are off during the start and do not turn on by themselves |
-| Supply voltage sags | By hand, on the KORAD | The controller does not send random signals to the motors |
+| Supply voltage sags | By hand, on the KORAD. The controller's USB cable has no +5 V wire, otherwise the computer powers the board | The controller does not send random signals to the motors |
 
 **Done when** there is a "simulator vs stand" table for at least 10 scenarios, every failure in the table has a measured result, and everything except the voltage sag runs with `make hil`.
 
@@ -231,13 +233,19 @@ The first full run uses the shipped settings, except for the speed.
 
 **Available:** ESP32-S3, KORAD KA3005DS, Rigol DHO804, Linux computer with 4 cores and 32 GB of memory.
 
-**To buy:** nothing for stages 1–4. For stage 5: jumper wires and 1 kΩ resistors, and a second board if none of the available ones fits.
+**To buy:** nothing for stages 1–4. For stage 5:
+
+- ESP32-S3 DevKitC-1: 1 (2 if the available ESP32-S3 is busy in another project)
+- 1 kΩ resistors: 13 and some spare
+- perfboard, about 9×15 cm, 2.54 mm pitch: 1
+- 1×22 female headers: 4; 1×40 male header for the oscilloscope probes: 1
+- hook-up wire, and a few jumper wires for the check before soldering
+- USB data cables: 2, and one more with the +5 V wire cut
 
 ## Open questions
 
 1. **Final position tolerances.** The open part of the ISO standards does not give them. In stage 1 we set our own values and mark them as such. The full texts of the standards cost CHF 159 each; buying them is optional.
 2. **Where the nightly run lives.** GitHub Actions or the home computer. Decided in stage 2, after measuring the image size and the time of one run.
-3. **Which board is the second one.** It needs 13 free pins plus USB, and hardware for measuring and generating pulses. An ESP32-S3, a classic ESP32 or an ESP32-C6 fits; an ESP32-C3 has neither MCPWM nor PCNT. Decided before stage 5.
 
 ## Ideas for later
 

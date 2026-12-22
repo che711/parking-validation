@@ -1,6 +1,5 @@
-# Real-world rules the scaled numbers are derived from, based on ISO 16787.
-# Values are in full-size units; the code divides lengths and speeds by the car's scale.
-bay_side_margin_m: 1.2       # bay width = car width + this margin
+# Rules the bay sizes and speed limits are derived from, based on ISO 16787.
+bay_side_margin_m: 1.2       # bay width = vehicle width + this margin
 forward_speed_max_kmh: 10
 reverse_speed_min_kmh: 7
 reverse_speed_max_kmh: 12
