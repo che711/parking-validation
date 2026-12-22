@@ -1,6 +1,7 @@
 # parking-validation
 
-A test system that checks how Autoware parks a self-built model car in a diagonal bay.
+A test system that checks how Autoware parks a car in a diagonal bay, in the stock simulator and
+on a stand with a real vehicle controller.
 Portfolio project: the value is in the tests, not in the parking algorithm.
 
 ## Read first
@@ -16,19 +17,20 @@ Read "Current step" and the section of that stage before starting work.
 ## Rules
 
 - Autoware is the system under test. Change its parameters, never its code.
-- The same scenarios run in the simulator, on the stand and on the floor. Only the bottom
-  layer changes: the digital twin or the real car. No `if stand` in scenarios or in the judge.
+- The same scenarios run in the simulator (`sim`), in the twin (`twin`) and on the stand (`hil`).
+  Only the bottom layer changes. No `if hil` in scenarios or in the judge.
 - The judge works only from the trace and the scenario. It does not import Autoware or ROS 2.
-- On the floor, the overhead camera is the independent measurement. Never feed it to Autoware.
-- The firmware control logic is a plain C library with no ESP-IDF calls. The ESP32 and the
-  twin use the same code.
-- Sizes, speeds and scale come from the car config. Never type them into the code.
+- The judge gets the true position from the simulator or the vehicle model, never the position the
+  controller reports about itself. On the stand, never feed the true position to Autoware.
+- The controller logic and the vehicle model are plain C libraries with no ESP-IDF calls. The
+  boards and the twin use the same code.
+- Sizes and speeds come from the vehicle config. Never type them into the code.
 - Units in code: metres, seconds, radians. Put the unit in the name where it can be
   confused: `width_mm`, `angle_deg`.
 - Every run writes `junit.xml` and `metrics.jsonl`. The fields are listed in "General rules"
   of the spec.
 - Everything must run with one command and no hardware. CI uses this mode on every commit.
-- On loss of connection the car stops. The stop is done by the firmware, not by the Pi.
+- On loss of connection the vehicle stops. The stop is done by the firmware, not by the computer.
 
 ## Text
 
@@ -41,4 +43,4 @@ Read "Current step" and the section of that stage before starting work.
 - `make clean`: remove the virtual environment and run outputs.
 
 Add new commands here as they appear.
-Reserved names: `make hil` for the stand, `make floor` for the floor.
+Reserved name: `make hil` for the stand.
