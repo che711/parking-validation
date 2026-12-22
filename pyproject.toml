@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "parking-validation"
 version = "0.1.0"
-description = "Test system for Autoware diagonal parking on a self-built model car"
+description = "Test system for Autoware diagonal parking with the stock vehicle"
 readme = "README.md"
 license = "MIT"
 requires-python = ">=3.12"

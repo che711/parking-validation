@@ -1,7 +1,4 @@
-"""Scaled bay sizes and speed limits, based on ISO 16787.
-
-Lengths and speeds are divided by the scale; time and angles stay the same.
-"""
+"""Bay sizes and speed limits for the vehicle, based on ISO 16787."""
 
 from __future__ import annotations
 
@@ -17,7 +14,7 @@ KMH_PER_MPS = 3.6
 
 
 class IsoBasedRules(BaseModel):
-    """Full-size rules, in real-world units."""
+    """Rules from the standard, in the units it uses."""
 
     model_config = ConfigDict(frozen=True, extra="forbid")
 
@@ -31,8 +28,8 @@ class IsoBasedRules(BaseModel):
         return cls.model_validate(yaml.safe_load(Path(path).read_text()))
 
 
-class ScaledLimits(BaseModel):
-    """Bay sizes and speeds for the model car, in metres and m/s."""
+class Limits(BaseModel):
+    """Bay sizes and speeds for the vehicle, in metres and m/s."""
 
     model_config = ConfigDict(frozen=True)
 
@@ -52,12 +49,12 @@ class ScaledLimits(BaseModel):
         return self.bay_width / math.sin(bay_angle)
 
 
-def scaled_limits(car: CarConfig, rules: IsoBasedRules) -> ScaledLimits:
+def compute_limits(car: CarConfig, rules: IsoBasedRules) -> Limits:
     def speed(kmh: float) -> float:
-        return kmh / KMH_PER_MPS / car.scale
+        return kmh / KMH_PER_MPS
 
-    return ScaledLimits(
-        bay_width=car.width + rules.bay_side_margin_m / car.scale,
+    return Limits(
+        bay_width=car.width + rules.bay_side_margin_m,
         bay_depth=car.length,
         forward_speed_max=speed(rules.forward_speed_max_kmh),
         reverse_speed_min=speed(rules.reverse_speed_min_kmh),
